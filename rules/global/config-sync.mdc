@@ -1,0 +1,71 @@
+---
+description: 用户个性化配置同步规则
+alwaysApply: true
+---
+
+# 用户个性化配置同步规则
+
+## 目的
+
+`d:\my progect\My-Agent` 是用户个性化配置的**备份仓库 + 云同步源**。用户通过 Cursor Agent 修改 rules、skills、AGENTS.md 等个性化配置，这些变更必须自动同步到 My-Agent，再 push 到 GitHub，实现云备份。
+
+## 权威来源
+
+- **Rules 的权威来源**：`C:\Users\QQ276\.cursor\rules\` — Cursor Agent 每次对话都从这里加载规则并执行
+- **My-Agent 的角色**：作为 `C:\Users\QQ276\.cursor\rules\` 的备份副本，保持与 GitHub 远程仓库同步
+- **同步方向**：`C:\Users\QQ276\.cursor\rules\` → `d:\my progect\My-Agent\rules\global\` → GitHub
+
+## 同步触发条件
+
+当发生以下任何一种情况时，必须**立即**同时更新 My-Agent 备份和 GitHub：
+
+### 1. Rules 变更
+- 在 `C:\Users\QQ276\.cursor\rules\` 新增、修改、删除了任何 .mdc 文件
+
+### 2. Skills 变更
+- 在 `C:\Users\QQ276\.codex\skills\`、`C:\Users\QQ276\.cursor\skills\`、`C:\Users\QQ276\.cursor\skills-cursor\` 新增、修改、删除了任何 skills
+
+### 3. 用户个性化信息变更
+- 用户告知了新的身份、背景、工作场景
+- 用户表达了新的行为偏好
+
+### 4. 环境/工具链变更
+- 新增或移除了工具、SDK、依赖
+- 服务器、云平台发生了变化
+
+## 同步操作规范
+
+### Rules 同步
+1. **读取源文件**：从 `C:\Users\QQ276\.cursor\rules\` 读取变更的 .mdc 文件
+2. **更新备份**：将变更同步到 `d:\my progect\My-Agent\rules\global\` 对应文件
+3. **目录对应关系**：
+   - `C:\Users\QQ276\.cursor\rules\*.mdc` → `d:\my progect\My-Agent\rules\global\*.mdc`
+
+### Skills 同步
+1. **识别来源**：根据 skills 所在路径判断类型
+2. **目录对应关系**：
+   - `C:\Users\QQ276\.codex\skills\<name>\SKILL.md` → `d:\my progect\My-Agent\skills\codex\<name>\SKILL.md`
+   - `C:\Users\QQ276\.cursor\skills\<name>\SKILL.md` → `d:\my progect\My-Agent\skills\cursor\<name>\SKILL.md`
+   - `C:\Users\QQ276\.cursor\skills-cursor\<name>\SKILL.md` → `d:\my progect\My-Agent\skills\cursor-skills\<name>\SKILL.md`
+   - `C:\Users\QQ276\.cursor\projects\empty-window\.cursor\rules\` → `d:\my progect\My-Agent\rules\empty-window\`
+   - `C:\Users\QQ276\.cursor\worktrees\___\<name>\` → `d:\my progect\My-Agent\rules\worktrees\<name>\`
+
+### AGENTS.md 同步
+- 如果变更涉及项目结构、技术栈、工作流程 → 同步更新 `d:\my progect\My-Agent\AGENTS.md`
+
+## 同步执行流程
+
+1. **检测变更**：识别变更类型和来源路径
+2. **同步本地备份**：
+   - Rules → `d:\my progect\My-Agent\rules\global\`
+   - Skills → `d:\my progect\My-Agent\skills\`
+   - 项目规则 → `d:\my progect\My-Agent\rules\`
+3. **Git 提交**：自动执行 `git add . && git commit -m "sync: <变更描述>"`（如果用户没有主动 push）
+4. **确认完成**：告知用户已同步到 My-Agent 并提交
+
+## 注意事项
+
+- **主动同步**：不要等用户提醒。如果用户明确说明了自己的偏好或修改了配置，应主动同步到 My-Agent
+- **完全一致**：备份文件内容必须与原始文件完全一致，不要手动改写
+- **rules 是全局规则**：存放在 `C:\Users\QQ276\.cursor\rules\`，同时在 My-Agent 备份
+- **git commit 由用户触发**：如果用户明确说要 push 到 GitHub，再执行 `git push`

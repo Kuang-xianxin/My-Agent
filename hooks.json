@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "command": "node ./hooks/rules-sync-reminder.js",
+        "matcher": "Write|StrReplace|Delete|EditNotebook",
+        "failClosed": false
+      }
+    ]
+  }
+}
